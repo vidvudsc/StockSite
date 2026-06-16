@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Family Fund</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#000; --panel:#0a0a0a; --line:rgba(255,255,255,.10); --line-soft:rgba(255,255,255,.05);
+  --txt:#f5f5f5; --muted:#8a8a8a; --faint:#5a5a5a;
+  --up:#5fd08a; --down:#f07b86; --warn:#e7b15a;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',sans-serif;margin:0;overflow:hidden;-webkit-font-smoothing:antialiased}
+@supports(height:100dvh){.h-screen{height:100dvh}}
+
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)} .warn{color:var(--warn)}
+
+.panel{background:var(--panel);border:1px solid var(--line-soft);border-radius:12px}
+.hair{border-color:var(--line-soft)}
+
+.nav-item{position:relative;transition:.15s;border-radius:8px;color:var(--muted);cursor:pointer}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--txt)}
+.nav-item.active{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:2px;background:#fff;border-radius:2px}
+
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2)}
+
+table.tt{width:100%;border-collapse:collapse}
+table.tt th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:500;text-align:left;padding:9px 14px;border-bottom:1px solid var(--line-soft);cursor:pointer;user-select:none;white-space:nowrap}
+table.tt th:hover{color:var(--txt)}
+table.tt td{padding:11px 14px;border-bottom:1px solid var(--line-soft);font-size:13px}
+table.tt tbody tr{transition:background .12s}
+table.tt tbody tr:hover{background:rgba(255,255,255,.025)}
+
+.bar{height:5px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar-fill{height:100%;border-radius:5px;background:#fff}
+
+/* dot-bar performer rows */
+.pdrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pd{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+.chip{font-size:11px;font-weight:500;padding:4px 12px;border-radius:7px;border:1px solid var(--line-soft);color:var(--muted);cursor:pointer;transition:.12s;white-space:nowrap;background:transparent}
+.chip:hover{color:var(--txt);border-color:var(--line)}
+.chip.on{background:#fff;color:#000;border-color:#fff}
+
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.flag{font-size:9px;font-weight:600;padding:1px 5px;border-radius:5px;border:1px solid currentColor;cursor:help;vertical-align:middle}
+
+input,select{background:rgba(255,255,255,.03);border:1px solid var(--line-soft);border-radius:9px;padding:10px 12px;color:var(--txt);font-size:14px;width:100%;outline:none;transition:.12s;font-family:inherit}
+input:focus,select:focus{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.05)}
+label.fld{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);font-weight:500;margin-bottom:6px;display:block}
+.btn{background:#fff;color:#000;font-weight:600;border:none;border-radius:9px;padding:11px 20px;cursor:pointer;transition:.12s;font-size:14px}
+.btn:hover{background:#e2e2e2}
+.btn:active{transform:translateY(1px)}
+.iconbtn{color:var(--muted);cursor:pointer;transition:.15s;border:1px solid var(--line-soft);border-radius:9px;padding:8px 12px;font-size:14px;background:transparent}
+.iconbtn:hover{color:#fff;border-color:var(--line)}
+#menuBtn{font-size:18px;line-height:1;padding:6px 11px}
+/* keep the app header + drawer clear of the phone status bar / notch, and above overlays */
+.appbar{min-height:56px;position:relative;z-index:35}
+@media(max-width:767px){
+  .appbar{padding-top:calc(env(safe-area-inset-top, 0px) + 28px);padding-bottom:8px}
+  #sidebar{padding-top:calc(env(safe-area-inset-top, 0px) + 22px)}
+}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+</style>
+</head>
+
+<body>
+<div class="h-screen flex">
+
+  <!-- mobile drawer backdrop -->
+  <div id="backdrop" class="fixed inset-0 z-30 bg-black/60 opacity-0 pointer-events-none transition-opacity duration-300 md:hidden"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="w-[230px] md:w-[208px] shrink-0 border-r hair flex flex-col py-5 px-3 fixed md:static inset-y-0 left-0 z-40 -translate-x-full md:translate-x-0 transition-transform duration-300 overflow-y-auto" style="background:#060606">
+    <div class="px-3 mb-7">
+      <div class="font-bold tracking-tight text-[15px] leading-none">Family Fund</div>
+      <div class="text-[10px] text-[var(--faint)] tracking-[.18em] mt-1.5 uppercase">Portfolio</div>
+    </div>
+
+    <div class="text-[9px] text-[var(--faint)] tracking-[.2em] px-3 mb-2 uppercase">Fund</div>
+    <button class="nav-item px-3 py-2 text-sm mb-1" data-view="overview">Overview</button>
+
+    <div class="text-[9px] text-[var(--faint)] tracking-[.2em] px-3 mt-5 mb-2 uppercase">Members</div>
+    <div id="memberNav" class="flex flex-col gap-1"></div>
+
+    <div class="text-[9px] text-[var(--faint)] tracking-[.2em] px-3 mt-5 mb-2 uppercase">Data</div>
+    <button class="nav-item px-3 py-2 text-sm" data-view="history">History</button>
+
+    <div class="mt-auto px-3 pt-4 border-t hair">
+      <div class="text-[10px] text-[var(--faint)] tracking-widest uppercase">Current Value</div>
+      <div class="mono text-2xl font-semibold mt-1.5" id="sideValue">€0</div>
+      <div class="text-[11px] mt-1 mono" id="sidePnl">—</div>
+      <div class="text-[11px] text-[var(--muted)] mt-1 mono" id="sideMeta">—</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="appbar border-b hair px-4 md:px-6 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button class="iconbtn md:hidden" id="menuBtn" aria-label="Menu">☰</button>
+        <h1 id="pageTitle" class="text-base font-semibold tracking-tight truncate">Overview</h1>
+      </div>
+      <div class="flex items-center gap-2 md:gap-3 shrink-0">
+        <span class="text-[11px] text-[var(--faint)] mono hidden sm:inline" id="priceAsOf">—</span>
+        <button class="iconbtn" id="refreshBtn" title="Refresh live prices">⟳<span class="hidden sm:inline"> Prices</span></button>
+      </div>
+    </header>
+    <main class="flex-1 overflow-y-auto p-4 md:p-6" id="main">
+      <div class="h-full grid place-items-center text-[var(--muted)] text-sm">Loading…</div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ============================ STATE ============================ */
+const MEMBERS = ['Pauls','Zile','Vidvuds','Liga'];
+const MEMBER_SHADE = { Pauls:'#ffffff', Zile:'#bdbdbd', Vidvuds:'#828282', Liga:'#555555' };
+const RAMP = ['#ffffff','#dcdcdc','#bcbcbc','#9e9e9e','#838383','#6a6a6a','#535353','#3f3f3f','#2e2e2e','#222222'];
+
+let TRADES = [], PRICES = {}, PRICES_ASOF = 0, HISTORY = null, charts = {}, currentView = 'overview';
+
+const eur = (n,d=0)=>'€'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num = (n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const signEur=(n,d=0)=>(n>=0?'+':'−')+eur(Math.abs(n),d);
+const signPct=(n)=>(n>=0?'+':'−')+Math.abs(n).toFixed(2)+'%';
+const cls=(n)=>n>0?'up':n<0?'down':'';
+
+/* ============================ DATA ============================ */
+async function loadTrades(){
+  try{
+    const r=await fetch('/api/trades'); if(!r.ok) throw 0;
+    TRADES=((await r.json()).trades||[]).map(normalize);
+  }catch(e){
+    try{ TRADES=parseCSV(await (await fetch('trades.csv')).text()); }catch(_){ TRADES=[]; }
+  }
+  TRADES.sort((a,b)=>a.date.localeCompare(b.date)||(a.id-b.id));
+}
+async function loadPrices(){
+  try{
+    const r=await fetch('/api/prices'); if(!r.ok) throw 0;
+    const j=await r.json(); PRICES=j.prices||{}; PRICES_ASOF=j.asOf||0;
+  }catch(e){ /* keep cost basis only */ }
+}
+async function loadHistory(){
+  try{
+    const r=await fetch('/api/history'); if(!r.ok) throw 0;
+    HISTORY=await r.json();
+  }catch(e){ HISTORY={series:[]}; }
+}
+function normalize(t){return{id:+t.id||0,date:t.date,symbol:(t.symbol||'').toUpperCase(),asset:t.asset||t.symbol,
+  action:t.action||'Buy',quantity:+t.quantity||0,price:+t.priceEur||0,total:+t.totalEur||0,buyer:t.buyer||''};}
+function parseCSV(txt){const l=txt.trim().split(/\r?\n/),o=[];for(let i=1;i<l.length;i++){const c=l[i].split(',');if(c.length<10)continue;
+  o.push({id:+c[0]||0,date:c[1],symbol:(c[2]||'').toUpperCase(),asset:c[3],action:c[4],quantity:+c[5]||0,price:+c[6]||0,total:+c[8]||+c[7]||0,buyer:c[9]});}return o;}
+
+/* ============================ PRICE HELPERS ============================ */
+function priceOf(sym){const p=PRICES[sym];return p&&p.priceEur!=null?p.priceEur:null;}
+// status flag for a symbol: null = fine; otherwise {label,color,title}
+function priceFlag(sym){
+  const p=PRICES[sym];
+  if(!p) return {label:'NO DATA',color:'var(--down)',title:'No live price — showing cost basis'};
+  if(!p.mapped) return {label:'UNMAPPED',color:'var(--down)',title:'Ticker not in instruments.json — add a mapping. Tried "'+p.yahoo+'"'};
+  if(p.status==='no_quote') return {label:'NO QUOTE',color:'var(--warn)',title:'No quote for "'+p.yahoo+'" — needs correct symbol/ISIN. Showing cost basis'};
+  if(p.status==='no_fx') return {label:'NO FX',color:'var(--warn)',title:'Missing FX rate for '+p.currency};
+  if(p.verify) return {label:'VERIFY',color:'var(--warn)',title:'Mapping unverified → resolved to: '+(p.quoteName||p.yahoo)+'. Confirm via ISIN.'};
+  return null;
+}
+function resolvedName(sym){const p=PRICES[sym];return p&&p.quoteName?p.quoteName:'';}
+
+/* ============================ AGGREGATION ============================ */
+const filterTrades=m=>m?TRADES.filter(t=>t.buyer===m):TRADES;
+const sgn=t=>/sell/i.test(t.action)?-1:1;
+function holdings(rows){
+  const m={};
+  rows.forEach(t=>{const k=t.symbol;if(!m[k])m[k]={symbol:t.symbol,asset:t.asset,qty:0,invested:0,trades:0,buyers:new Set()};
+    m[k].qty+=sgn(t)*t.quantity;m[k].invested+=sgn(t)*t.total;m[k].trades++;m[k].buyers.add(t.buyer);});
+  return Object.values(m).map(h=>{
+    const price=priceOf(h.symbol);
+    const priced=price!=null;
+    const value=priced?price*h.qty:h.invested;     // fall back to cost basis when unpriced
+    const pnl=priced?value-h.invested:0;
+    return {...h,avg:h.qty?h.invested/h.qty:0,buyers:[...h.buyers],price,priced,value,pnl,
+      pnlPct:h.invested?pnl/h.invested*100:0};
+  }).sort((a,b)=>b.value-a.value);
+}
+function totals(rows){
+  const hs=holdings(rows);
+  const invested=hs.reduce((s,h)=>s+h.invested,0);
+  const value=hs.reduce((s,h)=>s+h.value,0);
+  const pricedInv=hs.filter(h=>h.priced).reduce((s,h)=>s+h.invested,0);
+  const pnl=value-invested;
+  return {invested,value,pnl,pnlPct:invested?pnl/invested*100:0,
+    unpriced:hs.filter(h=>!h.priced).length,pricedInv};
+}
+const totalInvested=rows=>holdings(rows).reduce((s,h)=>s+h.invested,0);
+function topPerformer(){
+  const ms=MEMBERS.map(m=>({m,...totals(filterTrades(m))})).filter(x=>x.invested>0);
+  if(!ms.length) return null;
+  return ms.sort((a,b)=>b.pnlPct-a.pnlPct)[0];
+}
+function movers(rows){
+  const priced=holdings(rows).filter(h=>h.priced&&h.invested>0);
+  if(!priced.length) return null;
+  const byPct=[...priced].sort((a,b)=>b.pnlPct-a.pnlPct);
+  const byEur=[...priced].sort((a,b)=>b.pnl-a.pnl);
+  return {bestPct:byPct[0],worstPct:byPct[byPct.length-1],bestEur:byEur[0],worstEur:byEur[byEur.length-1],byEur};
+}
+function cumulativeSeries(rows){const bd={};rows.forEach(t=>{bd[t.date]=(bd[t.date]||0)+sgn(t)*t.total;});
+  const d=Object.keys(bd).sort();let r=0;return d.map(x=>({x,y:(r+=bd[x])}));}
+function cumulativeByMember(rows){const dates=[...new Set(rows.map(t=>t.date))].sort();
+  const s={},run={};MEMBERS.forEach(m=>{s[m]=[];run[m]=0;});
+  dates.forEach(d=>{rows.filter(t=>t.date===d).forEach(t=>{if(run[t.buyer]!==undefined)run[t.buyer]+=sgn(t)*t.total;});MEMBERS.forEach(m=>s[m].push({x:d,y:run[m]}));});
+  return s;}
+
+/* ============================ CHARTS ============================ */
+Chart.defaults.color='#6a6a6a';
+Chart.defaults.font.family="'JetBrains Mono', monospace";
+Chart.defaults.font.size=10;
+const kill=id=>{if(charts[id]){charts[id].destroy();delete charts[id];}};
+function grad(ctx,area,c){const g=ctx.createLinearGradient(0,area.top,0,area.bottom);g.addColorStop(0,c+'33');g.addColorStop(1,c+'00');return g;}
+function areaChart(id,series,color='#ffffff'){
+  const c=document.getElementById(id);if(!c)return;kill(id);
+  charts[id]=new Chart(c,{type:'line',data:{labels:series.map(p=>p.x),datasets:[{data:series.map(p=>p.y),
+    borderColor:color,borderWidth:1.8,tension:.3,pointRadius:0,pointHoverRadius:4,pointHoverBackgroundColor:color,pointHoverBorderColor:'#000',
+    fill:true,backgroundColor:x=>x.chart.chartArea?grad(x.chart.ctx,x.chart.chartArea,color):color+'10'}]},options:lineOpts()});
+}
+function multiLine(id,map){
+  const c=document.getElementById(id);if(!c)return;kill(id);
+  const labels=(Object.values(map)[0]||[]).map(p=>p.x);
+  const ds=Object.entries(map).map(([m,d])=>({label:m,data:d.map(p=>p.y),borderColor:MEMBER_SHADE[m],backgroundColor:MEMBER_SHADE[m],borderWidth:1.8,tension:.3,pointRadius:0,pointHoverRadius:4,fill:false}));
+  charts[id]=new Chart(c,{type:'line',data:{labels,datasets:ds},options:lineOpts(true)});
+}
+function lineOpts(legend=false){return{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+  plugins:{legend:legend?{position:'bottom',labels:{usePointStyle:true,pointStyle:'circle',padding:16,boxWidth:6,color:'#8a8a8a'}}:{display:false},tooltip:tip(c=>'€'+num(c.parsed.y,0))},
+  scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:6,maxRotation:0}},
+    y:{grid:{color:'rgba(255,255,255,.04)'},border:{display:false},ticks:{callback:v=>'€'+(v>=1000?(v/1000).toFixed(0)+'k':v)}}}};}
+function doughnut(id,labels,data,colors){
+  const c=document.getElementById(id);if(!c)return;kill(id);const tot=data.reduce((a,b)=>a+b,0)||1;
+  charts[id]=new Chart(c,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderColor:'#0a0a0a',borderWidth:2,hoverOffset:5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{display:false},tooltip:tip(c=>c.label+'  €'+num(c.parsed,0)+'  ('+((c.parsed/tot)*100).toFixed(1)+'%)')}}});
+}
+function tip(label){return{backgroundColor:'#161616',borderColor:'rgba(255,255,255,.12)',borderWidth:1,padding:11,titleColor:'#fff',bodyColor:'#cfcfcf',cornerRadius:8,usePointStyle:true,callbacks:{label}};}
+function perfChart(id,series,fundLabel){
+  const c=document.getElementById(id);if(!c)return;kill(id);
+  fundLabel=fundLabel||'Our Fund';
+  const s=series||(HISTORY&&HISTORY.series)||[];
+  const labels=s.map(p=>p.date);
+  const fund=s.map(p=>p.invested?(p.value/p.invested-1)*100:0);
+  const sp=s.map(p=>p.invested?(p.benchmark/p.invested-1)*100:0);
+  charts[id]=new Chart(c,{type:'line',data:{labels,datasets:[
+    {label:fundLabel,data:fund,borderColor:'#ffffff',borderWidth:2,tension:.3,pointRadius:0,pointHoverRadius:4,
+     fill:true,backgroundColor:x=>x.chart.chartArea?grad(x.chart.ctx,x.chart.chartArea,'#ffffff'):'#ffffff10'},
+    {label:'S&P 500',data:sp,borderColor:'#7d899c',borderWidth:1.6,borderDash:[5,4],tension:.3,pointRadius:0,pointHoverRadius:4,fill:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},
+      tooltip:tip(c=>c.dataset.label+'  '+(c.parsed.y>=0?'+':'')+c.parsed.y.toFixed(1)+'%')},
+    scales:{x:{grid:{display:false},border:{display:false},ticks:{maxTicksLimit:6,maxRotation:0}},
+      y:{grid:{color:'rgba(255,255,255,.04)'},border:{display:false},ticks:{callback:v=>(v>=0?'+':'')+v+'%'}}}}});
+  const leg=document.getElementById(id+'Leg');
+  if(leg) leg.innerHTML=`<div class="flex items-center justify-center gap-5 mt-3 text-[12px] text-[var(--muted)]">
+    <span class="inline-flex items-center gap-1.5"><span style="width:8px;height:8px;border-radius:50%;background:#fff;display:inline-block"></span>${fundLabel}</span>
+    <span class="inline-flex items-center gap-1.5"><span style="width:8px;height:8px;border-radius:50%;background:#7d899c;display:inline-block"></span>S&amp;P 500</span></div>`;
+}
+
+/* ============================ UI BUILDERS ============================ */
+function kpi(label,value,sub,valClass){
+  return `<div class="panel p-4 fade">
+    <div class="text-[10px] tracking-[.12em] text-[var(--faint)] uppercase">${label}</div>
+    <div class="mono text-2xl font-semibold mt-2.5 ${valClass||''}">${value}</div>
+    <div class="text-[11px] text-[var(--muted)] mt-1">${sub||''}</div></div>`;
+}
+function card(title,body,right='',extra=''){
+  return `<div class="panel p-4 fade ${extra}">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-[10px] tracking-[.12em] text-[var(--faint)] font-medium uppercase">${title}</h3>${right}</div>${body}</div>`;
+}
+function flagBadge(sym){
+  const f=priceFlag(sym);if(!f)return '';
+  return ` <span class="flag" style="color:${f.color}" title="${f.title.replace(/"/g,'&quot;')}">${f.label}</span>`;
+}
+function holdingsTable(rows,totalVal){
+  const body=rows.map(h=>{const w=totalVal?h.value/totalVal*100:0;const rn=resolvedName(h.symbol);
+    return `<tr>
+    <td><div class="font-semibold text-[13px]">${h.symbol}${flagBadge(h.symbol)}</div><div class="text-[11px] text-[var(--muted)]" title="${rn?('Yahoo: '+rn):''}">${h.asset}</div></td>
+    <td class="mono text-right hidden lg:table-cell">${num(h.qty,4)}</td>
+    <td class="mono text-right text-[var(--muted)] hidden lg:table-cell">${eur(h.avg,2)}</td>
+    <td class="mono text-right text-[var(--muted)] hidden sm:table-cell">${h.priced?eur(h.price,2):'—'}</td>
+    <td class="mono text-right hidden md:table-cell">${eur(h.invested,0)}</td>
+    <td class="mono text-right font-semibold">${eur(h.value,0)}</td>
+    <td class="mono text-right ${h.priced?cls(h.pnl):''}">${h.priced?signEur(h.pnl,0):'—'}<div class="text-[10px] ${h.priced?cls(h.pnl):'text-[var(--faint)]'}">${h.priced?signPct(h.pnlPct):''}</div></td>
+    <td class="w-[120px] hidden lg:table-cell"><div class="flex items-center gap-2"><div class="bar flex-1"><div class="bar-fill" style="width:${w}%"></div></div><span class="mono text-[11px] text-[var(--muted)] w-8 text-right">${w.toFixed(0)}</span></div></td>
+    <td class="hidden sm:table-cell">${h.buyers.map(b=>`<span class="dot mr-1" title="${b}" style="background:${MEMBER_SHADE[b]||'#888'}"></span>`).join('')}</td></tr>`;}).join('');
+  return `<div class="overflow-x-auto"><table class="tt"><thead><tr>
+    <th>Position</th><th class="text-right hidden lg:table-cell">Qty</th><th class="text-right hidden lg:table-cell">Avg Cost</th><th class="text-right hidden sm:table-cell">Price</th><th class="text-right hidden md:table-cell">Invested</th><th class="text-right">Value</th><th class="text-right">P&L</th><th class="hidden lg:table-cell">Weight</th><th class="hidden sm:table-cell">By</th>
+  </tr></thead><tbody>${body||`<tr><td colspan="9" class="text-center text-[var(--muted)] py-6">No positions</td></tr>`}</tbody></table></div>`;
+}
+function tradeTable(rows,showBuyer=true){
+  const body=rows.map(t=>`<tr>
+    <td class="mono text-[var(--muted)] text-[12px]">${t.date}</td>
+    <td><div class="font-semibold">${t.symbol}</div><div class="text-[11px] text-[var(--muted)]">${t.asset}</div></td>
+    <td class="text-[var(--muted)] text-[12px] hidden sm:table-cell">${t.action}</td>
+    <td class="mono text-right hidden md:table-cell">${num(t.quantity,4)}</td>
+    <td class="mono text-right text-[var(--muted)] hidden md:table-cell">${eur(t.price,2)}</td>
+    <td class="mono text-right font-semibold">${eur(t.total,0)}</td>
+    ${showBuyer?`<td><span class="inline-flex items-center gap-2 text-[12px]"><span class="dot" style="background:${MEMBER_SHADE[t.buyer]||'#888'}"></span>${t.buyer}</span></td>`:''}</tr>`).join('');
+  return `<div class="overflow-x-auto"><table class="tt"><thead><tr>
+    <th>Date</th><th>Asset</th><th class="hidden sm:table-cell">Action</th><th class="text-right hidden md:table-cell">Qty</th><th class="text-right hidden md:table-cell">Price</th><th class="text-right">Total</th>${showBuyer?'<th>Member</th>':''}
+  </tr></thead><tbody>${body||`<tr><td colspan="7" class="text-center text-[var(--muted)] py-6">No trades</td></tr>`}</tbody></table></div>`;
+}
+function allocLegend(labels,data,colors,tot){
+  return labels.map((l,i)=>`<div class="flex items-center gap-2 text-[11px]"><span class="dot" style="background:${colors[i]}"></span><span class="truncate">${l}</span><span class="mono text-[var(--muted)] ml-auto">${(data[i]/tot*100).toFixed(1)}%</span></div>`).join('');
+}
+function allocData(hs,n=9){
+  const top=hs.slice(0,n),other=hs.slice(n).reduce((s,h)=>s+h.value,0);
+  const labels=top.map(h=>h.symbol).concat(other>0?['Other']:[]);
+  const data=top.map(h=>h.value).concat(other>0?[other]:[]);
+  const colors=labels.map((_,i)=>RAMP[i%RAMP.length]);
+  return{labels,data,colors};
+}
+function pnlSub(t){return `${eur(t.invested,0)} invested${t.unpriced?` · ${t.unpriced} at cost`:''}`;}
+function dotBarPerf(rows){
+  const mv=movers(rows);
+  if(!mv) return '<div class="text-[var(--muted)] text-sm py-4">No live prices yet.</div>';
+  // show up to 6 biggest gainers + 6 biggest losers, sorted high→low
+  const win=mv.byEur.filter(h=>h.pnl>0).slice(0,6);
+  const los=mv.byEur.filter(h=>h.pnl<0).slice(-6);
+  const show=[...win,...los];
+  const unit=Math.max(Math.max(...show.map(h=>Math.abs(h.pnl)))/16,4);
+  const barRows=show.map(h=>{
+    const n=Math.max(1,Math.round(Math.abs(h.pnl)/unit));
+    const gain=h.pnl>=0;
+    const col=gain?'var(--up)':'var(--down)';
+    const dots=Array.from({length:n}).map(()=>`<span class="pd" style="background:${col}"></span>`).join('');
+    return `<div class="flex items-center gap-3 py-1.5">
+      <div class="w-[58px] shrink-0 font-semibold text-[12px]">${h.symbol}</div>
+      <div class="pdrow flex-1 justify-end">${gain?'':dots}</div>
+      <div class="w-px self-stretch" style="background:rgba(255,255,255,.12)"></div>
+      <div class="pdrow flex-1 justify-start">${gain?dots:''}</div>
+      <div class="mono text-[12px] text-right w-[112px] shrink-0 ${cls(h.pnl)}">${signEur(h.pnl,0)} <span class="text-[10px]">${signPct(h.pnlPct)}</span></div>
+    </div>`;}).join('');
+  const stat=(lbl,h,byPct)=>`<div class="panel p-3">
+    <div class="text-[10px] tracking-[.12em] text-[var(--faint)] uppercase">${lbl}</div>
+    <div class="mono text-base font-semibold mt-1.5">${h.symbol}</div>
+    <div class="mono text-[12px] ${cls(h.pnl)}">${byPct?signPct(h.pnlPct):signEur(h.pnl,0)}</div></div>`;
+  return `<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+      ${stat('Top % Gain',mv.bestPct,true)}${stat('Worst %',mv.worstPct,true)}
+      ${stat('Biggest € Gain',mv.bestEur,false)}${stat('Biggest € Loss',mv.worstEur,false)}
+    </div>
+    <div class="text-[10px] text-[var(--faint)] mb-1">1 dot ≈ ${eur(unit,0)} of profit / loss</div>
+    ${barRows}`;
+}
+
+function memberReturns(){
+  const ms=MEMBERS.map(m=>({m,...totals(filterTrades(m))}));
+  const maxv=Math.max(...ms.map(x=>x.value),1);
+  return ms.sort((a,b)=>b.pnlPct-a.pnlPct).map(x=>`
+    <div class="py-2 cursor-pointer group" onclick="go('m:${x.m}')">
+      <div class="flex justify-between items-baseline mb-1.5">
+        <span class="font-semibold text-[13px] flex items-center gap-2 group-hover:opacity-80"><span class="dot" style="background:${MEMBER_SHADE[x.m]}"></span>${x.m}</span>
+        <span class="mono text-[13px] ${cls(x.pnl)}">${signPct(x.pnlPct)}</span>
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:${x.value/maxv*100}%"></div></div>
+      <div class="flex justify-between mt-1.5 text-[11px] text-[var(--muted)] mono"><span>${eur(x.invested,0)} in</span><span>${eur(x.value,0)} now · ${signEur(x.pnl,0)}</span></div>
+    </div>`).join('');
+}
+
+/* ============================ VIEW: OVERVIEW ============================ */
+function viewOverview(){
+  const rows=TRADES,hs=holdings(rows),t=totals(rows);
+  const tp=topPerformer();
+  const perfBody=(HISTORY&&HISTORY.series&&HISTORY.series.length)
+    ? '<div style="height:300px"><canvas id="cPerf"></canvas></div><div id="cPerfLeg"></div>'
+    : '<div style="height:300px" class="grid place-items-center text-[var(--muted)] text-sm">Loading performance history…</div>';
+  document.getElementById('main').innerHTML=`
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+      ${kpi('Current Value',eur(t.value,0),pnlSub(t))}
+      ${kpi('Total Invested',eur(t.invested,0),`${rows.length} trades`)}
+      ${kpi('Total P&L',signEur(t.pnl,0),signPct(t.pnlPct),cls(t.pnl))}
+      ${kpi('Top Performer',tp?tp.m:'—',tp?`${signPct(tp.pnlPct)} · ${eur(tp.value,0)}`:'',tp?cls(tp.pnl):'')}
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-3 items-stretch">
+      <div class="lg:col-span-2">${card('Return vs S&P 500',perfBody,'','h-full')}</div>
+      <div>${card('Allocation (by value)','<div class="relative" style="height:230px"><canvas id="cAlloc"></canvas><div class="absolute inset-0 grid place-items-center pointer-events-none"><div class="text-center"><div class="text-[9px] text-[var(--faint)] tracking-widest uppercase">Value</div><div class="mono text-lg font-semibold">'+eur(t.value,0)+'</div><div class="text-[10px] text-[var(--muted)] mono mt-0.5">'+eur(t.invested,0)+' invested</div></div></div></div><div id="aLeg" class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2"></div>','','h-full')}</div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-3 items-stretch">
+      <div class="lg:col-span-2">${card('Best & Worst Performers',dotBarPerf(rows),'','h-full')}</div>
+      <div>${card('Member Returns',memberReturns(),'','h-full')}</div>
+    </div>
+    <div class="mb-3">${card('Invested Over Time','<div style="height:260px"><canvas id="cInv"></canvas></div>',
+      `<div class="flex gap-1.5" id="invToggle"><span class="chip on" data-m="fund">Fund</span><span class="chip" data-m="members">Members</span></div>`)}</div>
+    ${card('Positions',holdingsTable(hs,t.value))}`;
+
+  if(HISTORY&&HISTORY.series&&HISTORY.series.length) perfChart('cPerf');
+  const a=allocData(hs);doughnut('cAlloc',a.labels,a.data,a.colors);
+  document.getElementById('aLeg').innerHTML=allocLegend(a.labels,a.data,a.colors,t.value);
+  const inv=cumulativeSeries(rows);areaChart('cInv',inv);
+  document.getElementById('invToggle').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;
+    [...e.currentTarget.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');
+    c.dataset.m==='fund'?areaChart('cInv',inv):multiLine('cInv',cumulativeByMember(rows));};
+}
+
+/* ============================ VIEW: MEMBER ============================ */
+function viewMember(name){
+  const rows=filterTrades(name),hs=holdings(rows),t=totals(rows),top=hs[0];
+  const mSeries=(HISTORY&&HISTORY.members&&HISTORY.members[name])||[];
+  const mPerfBody=mSeries.length
+    ? '<div style="height:300px"><canvas id="cMemPerf"></canvas></div><div id="cMemPerfLeg"></div>'
+    : '<div style="height:300px" class="grid place-items-center text-[var(--muted)] text-sm">Loading performance history…</div>';
+  document.getElementById('main').innerHTML=`
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+      ${kpi('Current Value',eur(t.value,0),pnlSub(t))}
+      ${kpi('Total P&L',signEur(t.pnl,0),signPct(t.pnlPct),cls(t.pnl))}
+      ${kpi('Top Holding',top?top.symbol:'—',top?`${eur(top.value,0)} · ${top.priced?signPct(top.pnlPct):'at cost'}`:'',top?cls(top.pnl):'')}
+      ${kpi('Positions',hs.length,`${rows.length} trades`)}
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-3 items-stretch">
+      <div class="lg:col-span-2">${card('Return vs S&P 500',mPerfBody,'','h-full')}</div>
+      <div>${card('Allocation (by value)','<div class="relative" style="height:200px"><canvas id="cMemA"></canvas><div class="absolute inset-0 grid place-items-center pointer-events-none"><div class="text-center"><div class="text-[9px] text-[var(--faint)] tracking-widest uppercase">Value</div><div class="mono text-lg font-semibold">'+eur(t.value,0)+'</div><div class="text-[10px] text-[var(--muted)] mono mt-0.5">'+eur(t.invested,0)+' invested</div></div></div></div><div id="mLeg" class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2"></div>','','h-full')}</div>
+    </div>
+    <div class="mb-3">${card('Invested Over Time','<div style="height:220px"><canvas id="cMem"></canvas></div>')}</div>
+    <div class="mb-3">${card(name+' · Best & Worst',dotBarPerf(rows))}</div>
+    ${card('Positions',holdingsTable(hs,t.value))}
+    <div class="mt-3">${card('Trade History',tradeTable(rows.slice().reverse(),false))}</div>`;
+  if(mSeries&&mSeries.length) perfChart('cMemPerf',mSeries,name);
+  areaChart('cMem',cumulativeSeries(rows),MEMBER_SHADE[name]);
+  const a=allocData(hs,8);doughnut('cMemA',a.labels,a.data,a.colors);
+  document.getElementById('mLeg').innerHTML=allocLegend(a.labels,a.data,a.colors,t.value);
+}
+
+/* ============================ VIEW: HISTORY ============================ */
+let hfil={member:'',q:'',sort:'date',dir:-1};
+function viewHistory(){
+  document.getElementById('main').innerHTML=`
+    <div class="panel p-3 mb-3 fade flex flex-wrap items-center gap-3">
+      <input id="hSearch" placeholder="Search ticker or asset…" class="flex-1 min-w-[200px]">
+      <div class="flex gap-1.5 flex-wrap" id="hChips">
+        <span class="chip on" data-m="">All</span>
+        ${MEMBERS.map(m=>`<span class="chip" data-m="${m}">${m}</span>`).join('')}
+      </div>
+    </div><div id="hWrap"></div>`;
+  const render=()=>{
+    let rows=TRADES.slice();
+    if(hfil.member)rows=rows.filter(t=>t.buyer===hfil.member);
+    if(hfil.q){const q=hfil.q.toLowerCase();rows=rows.filter(t=>t.symbol.toLowerCase().includes(q)||t.asset.toLowerCase().includes(q));}
+    rows.sort((a,b)=>{const k=hfil.sort;let r=k==='date'?a.date.localeCompare(b.date):(a[k]>b[k]?1:a[k]<b[k]?-1:0);return r*hfil.dir;});
+    document.getElementById('hWrap').innerHTML=card(`Transactions · ${rows.length} · ${eur(rows.reduce((s,t)=>s+t.total,0),0)}`,tradeTable(rows,true));
+    const map=['date','symbol','action','quantity','price','total','buyer'];
+    document.querySelectorAll('#hWrap th').forEach((th,i)=>th.onclick=()=>{const k=map[i];if(hfil.sort===k)hfil.dir*=-1;else{hfil.sort=k;hfil.dir=1;}render();});
+  };
+  document.getElementById('hSearch').oninput=e=>{hfil.q=e.target.value;render();};
+  document.getElementById('hChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;
+    [...e.currentTarget.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');hfil.member=c.dataset.m;render();};
+  render();
+}
+
+/* ============================ SHELL ============================ */
+const TITLES={overview:'Overview',history:'History'};
+function go(view){
+  currentView=view;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(view.startsWith('m:')){const m=view.slice(2);
+    document.querySelector(`.nav-item[data-view="m:${m}"]`)?.classList.add('active');
+    document.getElementById('pageTitle').textContent=m;viewMember(m);
+  }else{
+    document.querySelector(`.nav-item[data-view="${view}"]`)?.classList.add('active');
+    document.getElementById('pageTitle').textContent=TITLES[view]||'Overview';
+    ({overview:viewOverview,history:viewHistory}[view]||viewOverview)();
+  }
+  document.getElementById('main').scrollTop=0;
+  closeMenu();
+}
+/* mobile drawer */
+function openMenu(){const s=document.getElementById('sidebar'),b=document.getElementById('backdrop');
+  s.classList.remove('-translate-x-full');b.classList.remove('opacity-0','pointer-events-none');}
+function closeMenu(){const s=document.getElementById('sidebar'),b=document.getElementById('backdrop');
+  s.classList.add('-translate-x-full');b.classList.add('opacity-0','pointer-events-none');}
+function buildMemberNav(){
+  document.getElementById('memberNav').innerHTML=MEMBERS.map(m=>{const t=totals(filterTrades(m));
+    return `<button class="nav-item flex items-center gap-2.5 px-3 py-2 text-sm" data-view="m:${m}">
+      <span class="dot" style="background:${MEMBER_SHADE[m]}"></span><span class="flex-1 text-left">${m}</span>
+      <span class="mono text-[10px] ${cls(t.pnl)}">${signPct(t.pnlPct)}</span></button>`;}).join('');
+  document.querySelectorAll('#memberNav .nav-item').forEach(n=>n.onclick=()=>go(n.dataset.view));
+}
+function refreshSidebar(){
+  const t=totals(TRADES);
+  document.getElementById('sideValue').textContent=eur(t.value,0);
+  const pe=document.getElementById('sidePnl');
+  pe.textContent=`${signEur(t.pnl,0)} · ${signPct(t.pnlPct)}`;pe.className=`text-[11px] mt-1 mono ${cls(t.pnl)}`;
+  document.getElementById('sideMeta').textContent=`${holdings(TRADES).length} positions · ${eur(t.invested,0)} in`;
+  buildMemberNav();
+}
+function setAsOf(){
+  const e=document.getElementById('priceAsOf');
+  e.textContent=PRICES_ASOF?('live · '+new Date(PRICES_ASOF*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})):'cost basis';
+}
+async function refreshPrices(){
+  const b=document.getElementById('refreshBtn');b.innerHTML='<span class="spin">⟳</span><span class="hidden sm:inline"> Prices</span>';
+  await Promise.all([loadPrices(),loadHistory()]);setAsOf();refreshSidebar();go(currentView);
+  b.innerHTML='⟳<span class="hidden sm:inline"> Prices</span>';
+}
+document.getElementById('refreshBtn').onclick=refreshPrices;
+
+(async function(){
+  await loadTrades();refreshSidebar();go('overview');
+  document.querySelectorAll('aside > .nav-item').forEach(n=>n.onclick=()=>go(n.dataset.view));
+  document.getElementById('menuBtn').onclick=openMenu;
+  document.getElementById('backdrop').onclick=closeMenu;
+  await loadPrices();setAsOf();refreshSidebar();go(currentView);   // fill in live values
+  await loadHistory();go(currentView);                              // then performance history
+})();
+window.go=go;
+</script>
+</body>
+</html>

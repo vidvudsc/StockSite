@@ -1,0 +1,41 @@
+{
+  "_comment": "Maps the ticker you type (as in Trade Republic) -> a price-API symbol + ISIN. ISINs verified June 2026 by round-tripping through Yahoo's ISIN search and/or matching your cost basis to the live price. 'yahoo' prefers a EUR listing (.DE/.MI) so no FX is needed; the server still reads the real currency and converts anything non-EUR via ECB rates. 'verify': true marks the few where the ticker you typed is ambiguous and the mapping was inferred from price — confirm these against the instrument's ISIN in the TR app.",
+
+  "NVDA":   { "name": "NVIDIA",                        "yahoo": "NVDA",     "isin": "US67066G1040", "class": "Stock" },
+  "AAXN":   { "name": "Axon Enterprise",               "yahoo": "AXON",     "isin": "US05464C1018", "class": "Stock", "note": "ticker changed AAXN->AXON in 2019" },
+  "MSTR":   { "name": "Strategy (MicroStrategy)",      "yahoo": "MSTR",     "isin": "US5949724083", "class": "Stock" },
+  "COST":   { "name": "Costco",                        "yahoo": "COST",     "isin": "US22160K1051", "class": "Stock" },
+  "PLTR":   { "name": "Palantir Technologies",         "yahoo": "PLTR",     "isin": "US69608A1088", "class": "Stock" },
+  "TSLA":   { "name": "Tesla",                         "yahoo": "TSLA",     "isin": "US88160R1014", "class": "Stock" },
+  "META":   { "name": "Meta Platforms",                "yahoo": "META",     "isin": "US30303M1027", "class": "Stock" },
+  "GOOGL":  { "name": "Alphabet (A)",                  "yahoo": "GOOGL",    "isin": "US02079K3059", "class": "Stock" },
+  "HOOD":   { "name": "Robinhood Markets",             "yahoo": "HOOD",     "isin": "US7707001027", "class": "Stock" },
+  "AMZN":   { "name": "Amazon.com",                    "yahoo": "AMZN",     "isin": "US0231351067", "class": "Stock" },
+  "CRWD":   { "name": "CrowdStrike Holdings",          "yahoo": "CRWD",     "isin": "US22788C1053", "class": "Stock" },
+  "SNOW":   { "name": "Snowflake",                     "yahoo": "SNOW",     "isin": "US8334451098", "class": "Stock" },
+  "MSFT":   { "name": "Microsoft",                     "yahoo": "MSFT",     "isin": "US5949181045", "class": "Stock" },
+  "HSAI":   { "name": "Hesai Group (ADR)",             "yahoo": "HSAI",     "isin": "US42870L1089", "class": "Stock" },
+  "CRCL":   { "name": "Circle Internet Group",         "yahoo": "CRCL",     "isin": "US17873A1007", "class": "Stock" },
+  "PCG":    { "name": "PG&E Corp",                     "yahoo": "PCG",      "isin": "US69331C1080", "class": "Stock" },
+  "AES":    { "name": "AES Corp",                      "yahoo": "AES",      "isin": "US00130H1059", "class": "Stock" },
+  "DQ":     { "name": "Daqo New Energy (ADR)",         "yahoo": "DQ",       "isin": "US23703Q2030", "class": "Stock" },
+  "ADR":    { "name": "Luckin Coffee (ADR)",           "yahoo": "LKNCY",    "isin": "US54951L1098", "class": "Stock", "note": "your CSV symbol 'ADR' = Luckin Coffee OTC ADR" },
+  "E20":    { "name": "EchoStar",                      "yahoo": "SATS",     "isin": "US27876G1085", "class": "Stock", "note": "E20 = Frankfurt ticker; SATS is the US listing" },
+  "ZT1A":   { "name": "Zebra Technologies",            "yahoo": "ZBRA",     "isin": "US9892071054", "class": "Stock", "note": "ZT1A = Frankfurt ticker; ZBRA is the US listing" },
+  "QCI":    { "name": "Qualcomm",                      "yahoo": "QCOM",     "isin": "US7475251036", "class": "Stock", "note": "QCI = Frankfurt ticker; QCOM is the US listing" },
+  "NCC":    { "name": "NCC (B)",                       "yahoo": "NCC-B.ST", "isin": "SE0000117970", "class": "Stock", "note": "Stockholm listing, SEK -> EUR" },
+  "2722.HK":{ "name": "Chongqing Machinery & Electric","yahoo": "2722.HK",  "class": "Stock", "note": "Hong Kong listing, HKD -> EUR (ISIN not confirmed)" },
+
+  "CSPX":   { "name": "iShares Core S&P 500 (Acc)",    "yahoo": "SXR8.DE",  "isin": "IE00B5BMR087", "class": "ETF", "note": "same fund as SXR8; EUR Xetra listing" },
+  "SXR8":   { "name": "iShares Core S&P 500 (Acc)",    "yahoo": "SXR8.DE",  "isin": "IE00B5BMR087", "class": "ETF" },
+  "MJPY":   { "name": "Amundi Core MSCI Japan (Acc)",  "yahoo": "LCUJ.DE",  "isin": "LU1781541252", "class": "ETF", "note": "your €17.6 cost matches Amundi Core MSCI Japan, not iShares" },
+
+  "EQQQ":   { "name": "iShares Nasdaq 100 (Acc)",      "yahoo": "SXRV.DE",  "isin": "IE00B53SZB19", "class": "ETF", "verify": true, "note": "you typed EQQQ, but your ~EUR1100 cost matches iShares Nasdaq-100 (SXRV), NOT Invesco EQQQ (~EUR640). Confirm the ISIN in TR." },
+  "QQQ":    { "name": "iShares Nasdaq 100 (Acc)",      "yahoo": "SXRV.DE",  "isin": "IE00B53SZB19", "class": "ETF", "verify": true, "note": "same as EQQQ above — inferred as iShares Nasdaq-100 from your cost basis. Confirm the ISIN in TR." },
+
+  "IAU":    { "name": "Invesco Physical Gold",         "yahoo": "8PSG.DE",  "isin": "IE00B579F325", "class": "Commodity", "verify": true, "note": "your ~EUR250-272 cost is a USD gold ETC, not iShares Physical Gold (~EUR72). Matches Invesco Physical Gold; could also be WisdomTree PHAU (within ~3%). Confirm ISIN in TR." },
+  "00XL":   { "name": "WisdomTree Copper (EUR Hedged)","yahoo": "ECOP.MI",  "isin": "JE00B4PDKD43", "class": "Commodity", "note": "EUR daily-hedged copper ETC" },
+  "VZLA":   { "name": "WisdomTree Physical Platinum",  "yahoo": "PHPT.L",   "isin": "JE00B1VS2W53", "class": "Commodity", "note": "VZLA on Yahoo is Vizsla Silver (wrong) -> remapped to platinum ETC" },
+
+  "BTC":    { "name": "Bitcoin",                       "yahoo": "BTC-EUR",  "class": "Crypto", "note": "quoted directly in EUR" }
+}
